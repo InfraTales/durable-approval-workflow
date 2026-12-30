@@ -4,6 +4,11 @@ An expense approval workflow built on AWS Lambda durable functions. A request co
 
 It's the companion code for an InfraTales article on AWS Builder Center. We built and tested it on a laptop against local engines. See [what we tested](#what-we-tested).
 
+> **Status: not yet deployed.** This stack has not been smoke-deployed to an
+> AWS account. Local tests and CDK synth pass (see below); `npm run smoke`
+> against a real account is still the outstanding verification step, so treat
+> deploy-time behaviour and costs as unverified until that run is recorded.
+
 ## Architecture
 
 ![Submit starts a durable workflow that emails the approver and waits; Decide records the choice](docs/architecture.png)
@@ -37,6 +42,26 @@ The callback ID stays inside AWS. Approvers get a token, and the `Decide` functi
 **The decision endpoint only accepts POST.** Email security scanners open links with GET. An approve link would approve on its own, so the email carries a `curl` command instead.
 
 **One execution per request.** `Submit` passes the request ID as the durable execution name. A client that retries gets the same execution back. The same ID with a different payload gets a 409.
+
+## Cost
+
+While a workflow waits for a decision, Lambda bills no compute time for that
+wait. That does not make a request free end to end: Lambda invocations,
+DynamoDB and SNS can each incur charges depending on usage and allowances.
+[docs/cost.md](docs/cost.md) works through the model; because the stack has
+not been deployed yet (see Status above), there is no measured deployed cost
+to report.
+
+## When not to use this
+
+If you need a visual state-machine definition, long execution history in a
+console, or many built-in service integrations and branching paths, AWS Step
+Functions may be the better fit. This repo is the code-first alternative for a
+single human-approval wait. For the related agent-side pattern — governing
+what an agent may call — see
+[agentcore-mcp-gateway](https://github.com/InfraTales/agentcore-mcp-gateway);
+the approval wait here is the human-in-the-loop counterpart, not an
+integration with it.
 
 ## Run it
 
@@ -78,7 +103,7 @@ The stack keeps the approvals table (`RemovalPolicy.RETAIN`, with point-in-time 
 | Infra | CDK template assertions and cdk-nag (AWS Solutions) |
 | Bundle | Each handler bundles with esbuild with nothing external and loads |
 
-Not verified: we haven't deployed this stack to an AWS account yet. CloudFormation synth and cdk-nag pass. `npm run smoke` is the check for a real account.
+Not verified: we haven't deployed this stack to an AWS account yet, and no smoke deploy has been run. CloudFormation synth and cdk-nag pass locally. `npm run smoke` is the check for a real account.
 
 ## Docs
 
@@ -89,3 +114,9 @@ Not verified: we haven't deployed this stack to an AWS account yet. CloudFormati
 ## License
 
 You can use the code under MIT-0, as [LICENSE](LICENSE) describes.
+
+## About
+
+Created by Rahul Ladumor / [InfraTales](https://github.com/InfraTales).
+More production-AWS writing and reference architectures:
+[rahulladumor.com](https://rahulladumor.com).
